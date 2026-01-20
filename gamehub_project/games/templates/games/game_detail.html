@@ -1,0 +1,554 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ game.title }} — GameHub</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="steam-header">
+    <div class="header-content">
+      <div class="logo-section">
+        <a href="/" class="logo">GAMEHUB</a>
+      </div>
+      <nav class="main-nav">
+        <a href="{% url 'games:index' %}" class="nav-link">МАГАЗИН</a>
+        <a href="{% url 'games:library' %}" class="nav-link">БИБЛИОТЕКА</a>
+        <a href="{% url 'games:community' %}" class="nav-link">СООБЩЕСТВО</a>
+        <a href="{% url 'games:favorites_list' %}" class="nav-link">ИЗБРАННОЕ</a>
+      </nav>
+      <div class="search-section" style="display: flex; gap: 10px; align-items: center;">
+        <a href="{% url 'games:cart' %}" class="cart-link" title="Корзина" aria-label="Корзина">🛒</a>
+        <a href="{% url 'games:index' %}" class="steam-btn steam-btn-primary" style="width: auto; padding: 8px 16px;">
+          ← Назад
+        </a>
+        {% if user.is_authenticated %}
+          <span style="color: #c7d5e0;">{{ user.username }}</span>
+          <a href="{% url 'games:logout' %}" class="steam-btn" style="width: auto; padding: 8px 16px; background: linear-gradient(to bottom, #a84828 0%, #7d341f 100%);">
+            Выход
+          </a>
+        {% else %}
+          <a href="{% url 'games:login' %}" class="steam-btn steam-btn-primary" style="width: auto; padding: 8px 16px;">
+            Войти
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="steam-container">
+    <div class="game-detail-page">
+      <div class="game-detail-hero">
+        {% if game.image_file %}
+          <div class="game-hero-image" style="background-image: url('{{ game.image_file.url }}');"></div>
+        {% elif game.image %}
+          <div class="game-hero-image" style="background-image: url('{{ game.image }}');"></div>
+        {% else %}
+          <div class="game-hero-image game-hero-placeholder">
+            <div class="placeholder-icon" style="font-size: 120px;">🎮</div>
+          </div>
+        {% endif %}
+        <div class="game-hero-overlay">
+          <div class="game-hero-content">
+            <h1 class="game-hero-title">{{ game.title }}</h1>
+            {% if game.average_rating > 0 %}
+              <div class="game-rating-display" style="display: flex; align-items: center; gap: 8px; margin: 10px 0;">
+                <div class="rating-stars-display">
+                  {% for i in "12345" %}
+                    {% if forloop.counter <= game.average_rating %}
+                      <span style="color: #ffd700; font-size: 18px;">★</span>
+                    {% else %}
+                      <span style="color: #4a5c6a; font-size: 18px;">☆</span>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                <span style="color: #66c0f4; font-weight: bold; font-size: 16px;">{{ game.average_rating|floatformat:1 }}</span>
+                {% if comments %}
+                  <span style="color: #8f98a0; font-size: 14px;">({{ comments|length }} отзывов)</span>
+                {% endif %}
+              </div>
+            {% endif %}
+            {% if game.short_description %}
+              <p class="game-hero-description">{{ game.short_description }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="game-detail-main">
+        <div class="game-detail-sidebar">
+          <div class="game-detail-purchase">
+            <div class="game-price-large">
+              {% if game.price > 0 %}
+                {{ game.price|floatformat:0 }} ₴
+              {% else %}
+                Бесплатно
+              {% endif %}
+            </div>
+            <a href="{% url 'games:favorites_toggle' game.slug %}?next={{ request.path }}" class="steam-btn steam-btn-green" style="width: 100%; margin-bottom: 10px;">
+              <span class="btn-icon">⭐</span>
+              <span>В избранное</span>
+            </a>
+            <a href="{% url 'games:cart_add' game.slug %}?next={% url 'games:cart' %}" class="steam-btn steam-btn-primary" style="width: 100%;">
+              <span class="btn-icon">🛒</span>
+              <span>Купить</span>
+            </a>
+          </div>
+
+          <div class="game-detail-info-box">
+            <div class="info-box-title">ИНФОРМАЦИЯ ОБ ИГРЕ</div>
+            {% if game.average_rating > 0 %}
+              <div class="info-box-item">
+                <span class="info-label">Рейтинг:</span>
+                <div class="info-value" style="display: flex; align-items: center; gap: 8px;">
+                  <div class="rating-stars-display">
+                    {% for i in "12345" %}
+                      {% if forloop.counter <= game.average_rating %}
+                        <span style="color: #ffd700; font-size: 14px;">★</span>
+                      {% else %}
+                        <span style="color: #4a5c6a; font-size: 14px;">☆</span>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                  <span style="color: #66c0f4; font-weight: bold;">{{ game.average_rating|floatformat:1 }}</span>
+                  {% if comments %}
+                    <span style="color: #8f98a0; font-size: 12px;">({{ comments|length }} отзывов)</span>
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+            {% if game.category %}
+              <div class="info-box-item">
+ 
+                <span class="info-label">Жанр:</span>
+                <div class="info-value" style="display: flex; align-items: center; gap: 8px; margin-top: 5px;">
+                  <span style="font-size: 20px;">{{ game.category.icon|default:"🎮" }}</span>
+                  <span>{{ game.category.name }}</span>
+                </div>
+              </div>
+            {% endif %}
+            {% if game.platforms.all %}
+              <div class="info-box-item">
+                <span class="info-label">Платформы:</span>
+                <div class="info-platforms">
+                  {% for p in game.platforms.all %}
+                    <span class="platform-tag">{{ p.name }}</span>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+            {% if game.release_date %}
+              <div class="info-box-item">
+                <span class="info-label">Дата выхода:</span>
+                <span class="info-value">{{ game.release_date|date:"d.m.Y" }}</span>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="game-detail-content">
+        </div>
+
+        <!-- Секция комментариев -->
+        <div class="comments-section" style="margin-top: 40px; padding: 20px; background: #2a475e; border-radius: 8px; width: 390%; min-height: 300px;">
+          <h3 style="margin: 0 0 20px 0; color: #66c0f4;">Комментарии</h3>
+          
+          {% if comments %}
+            <div class="game-rating-summary" style="margin-bottom: 20px; padding: 15px; background: #1b2838; border-radius: 6px;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="color: #c7d5e0;">Средний рейтинг:</span>
+                <div class="rating-stars-display">
+                  {% for i in "12345" %}
+                    {% if forloop.counter <= game.average_rating %}
+                      <span style="color: #ffd700; font-size: 18px;">★</span>
+                    {% else %}
+                      <span style="color: #4a5c6a; font-size: 18px;">☆</span>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                <span style="color: #66c0f4; font-weight: bold;">{{ game.average_rating|floatformat:1 }}</span>
+                <span style="color: #8f98a0;">({{ comments|length }} отзывов)</span>
+              </div>
+            </div>
+          {% endif %}
+          
+          {% if user.is_authenticated %}
+            <form method="post" style="margin-bottom: 30px;" id="comment-form">
+              {% csrf_token %}
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 8px; color: #c7d5e0; font-weight: bold;">{{ form.rating.label }}</label>
+                <div class="rating-stars-interactive" style="display: flex; gap: 5px; font-size: 24px;">
+                  {% for i in "12345" %}
+                    <span class="star" data-rating="{{ forloop.counter }}" style="cursor: pointer; color: #4a5c6a;">☆</span>
+                  {% endfor %}
+                </div>
+                {{ form.rating }}
+              </div>
+              <div style="margin-bottom: 10px;">
+                {{ form.text }}
+              </div>
+              <button type="submit" class="steam-btn steam-btn-primary" style="padding: 10px 20px;">Добавить комментарий</button>
+            </form>
+          {% else %}
+            <p style="margin-bottom: 20px; color: #c7d5e0;">Чтобы оставить комментарий, <a href="{% url 'games:login' %}" style="color: #66c0f4;">войдите в аккаунт</a>.</p>
+          {% endif %}
+          
+          <div class="comments-list">
+            {% for comment in comments %}
+              <div class="comment" style="border-bottom: 1px solid #4a5c6a; padding: 15px 0; display: flex; gap: 15px;">
+                <div class="comment-avatar" style="width: 40px; height: 40px; background: #66c0f4; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; flex-shrink: 0;">
+                  {{ comment.user.username|first|upper }}
+                </div>
+                <div class="comment-content" style="flex: 1;">
+                  <div class="comment-header" style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                    <span class="comment-author" style="font-weight: bold; color: #66c0f4;">{{ comment.user.username }}</span>
+                    <div class="comment-rating">
+                      {% for i in "12345" %}
+                        {% if forloop.counter <= comment.rating %}
+                          <span style="color: #ffd700;">★</span>
+                        {% else %}
+                          <span style="color: #4a5c6a;">☆</span>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                    <span class="comment-date" style="color: #8f98a0; font-size: 12px;">{{ comment.created_at|date:"d.m.Y H:i" }}</span>
+                  </div>
+                  <div class="comment-text" style="color: #c7d5e0; line-height: 1.5;">
+                    {{ comment.text|linebreaks }}
+                  </div>
+                </div>
+              </div>
+            {% empty %}
+              <p style="color: #8f98a0; font-style: italic;">Пока нет комментариев. Будьте первым!</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const stars = document.querySelectorAll('.rating-stars-interactive .star');
+      const ratingInput = document.getElementById('id_rating');
+      let currentRating = ratingInput ? parseInt(ratingInput.value) || 5 : 5;
+
+      // Функция для обновления отображения звезд
+      function updateStars(rating) {
+        stars.forEach((star, index) => {
+          if (index < rating) {
+            star.textContent = '★';
+            star.style.color = '#ffd700';
+          } else {
+            star.textContent = '☆';
+            star.style.color = '#4a5c6a';
+          }
+        });
+      }
+
+      // Инициализация
+      updateStars(currentRating);
+
+      // Обработка hover
+      stars.forEach((star, index) => {
+        star.addEventListener('mouseenter', function() {
+          updateStars(index + 1);
+        });
+
+        star.addEventListener('mouseleave', function() {
+          updateStars(currentRating);
+        });
+
+        star.addEventListener('click', function() {
+          currentRating = index + 1;
+          ratingInput.value = currentRating;
+          updateStars(currentRating);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    padding: 0;
+    background: #1b2838;
+    font-family: "Motiva Sans", "Segoe UI", Arial, sans-serif;
+    color: #c7d5e0;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.steam-header {
+    background: linear-gradient(90deg, #171a21 0%, #1b2838 100%);
+    border-bottom: 1px solid #000;
+    box-shadow: 0 0 3px rgba(0,0,0,0.3);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+.header-content {
+    max-width: 1920px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    height: 104px;
+    gap: 30px;
+}
+.logo-section {
+    flex-shrink: 0;
+}
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #66c0f4;
+    text-decoration: none;
+    letter-spacing: 1px;
+}
+.logo:hover {
+    color: #ffffff;
+}
+.main-nav {
+    display: flex;
+    gap: 0;
+    flex: 1;
+}
+.nav-link {
+    padding: 0 20px;
+    height: 104px;
+    display: flex;
+    align-items: center;
+    color: #b8b6b4;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+}
+.nav-link:hover {
+    color: #ffffff;
+    background: rgba(255,255,255,0.05);
+}
+.cart-link {
+  font-size: 20px;
+  color: #c7d5e0;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+.steam-container {
+    max-width: 1920px;
+    margin: 0 auto;
+    padding: 0;
+}
+.game-detail-page {
+    background: #1b2838;
+}
+.game-detail-hero {
+    position: relative;
+    width: 100%;
+    height: 500px;
+    overflow: hidden;
+}
+.game-hero-image {
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+.game-hero-placeholder {
+    background: linear-gradient(135deg, #1b2838 0%, #2a475e 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.game-hero-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, rgba(27,40,56,0.95) 0%, rgba(27,40,56,0.5) 50%, transparent 100%);
+    padding: 60px 40px 40px;
+}
+.game-hero-title {
+    color: #ffffff;
+    font-size: 48px;
+    font-weight: 300;
+    margin: 0 0 15px 0;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+.game-hero-description {
+    color: #c7d5e0;
+    font-size: 18px;
+    margin: 0;
+    max-width: 800px;
+    line-height: 1.5;
+}
+.game-detail-main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 30px 20px;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 30px;
+}
+.game-detail-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.game-detail-purchase {
+    background: linear-gradient(135deg, #1e2329 0%, #2a475e 100%);
+    border-radius: 3px;
+    padding: 20px;
+    border: 1px solid rgba(102,192,244,0.1);
+}
+.game-price-large {
+    font-size: 32px;
+    color: #beee11;
+    font-weight: 600;
+    margin-bottom: 20px;
+    text-align: center;
+}
+.game-detail-info-box {
+    background: linear-gradient(135deg, #1e2329 0%, #2a475e 100%);
+    border-radius: 3px;
+    padding: 15px;
+    border: 1px solid rgba(102,192,244,0.1);
+}
+.info-box-title {
+    color: #66c0f4;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(102,192,244,0.2);
+}
+.info-box-item {
+    margin-bottom: 15px;
+}
+.info-box-item:last-child {
+    margin-bottom: 0;
+}
+.info-label {
+    display: block;
+    color: #8f98a0;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
+.info-value {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+}
+.info-platforms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 5px;
+}
+.platform-tag {
+    background: rgba(102,192,244,0.2);
+    color: #66c0f4;
+    padding: 4px 10px;
+    border-radius: 2px;
+    font-size: 12px;
+}
+.game-detail-content {
+    min-width: 0;
+}
+.game-detail-section {
+    background: linear-gradient(135deg, #1e2329 0%, #2a475e 100%);
+    border-radius: 3px;
+    padding: 30px;
+    border: 1px solid rgba(102,192,244,0.1);
+    margin-bottom: 20px;
+}
+.section-title {
+    color: #66c0f4;
+    font-size: 18px;
+    font-weight: 500;
+    margin: 0 0 20px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.game-description {
+    color: #c7d5e0;
+    font-size: 15px;
+    line-height: 1.8;
+}
+.steam-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: linear-gradient(to bottom, #75b022 0%, #558a0f 100%);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 2px;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    transition: all 0.15s;
+    border: none;
+    cursor: pointer;
+}
+.steam-btn:hover {
+    background: linear-gradient(to bottom, #8bc924 0%, #6ba012 100%);
+    box-shadow: 0 0 8px rgba(117,176,34,0.4);
+}
+.steam-btn-primary {
+    background: linear-gradient(to bottom, #66c0f4 0%, #3d9bc4 100%);
+}
+.steam-btn-primary:hover {
+    background: linear-gradient(to bottom, #7dd0ff 0%, #4db0e0 100%);
+    box-shadow: 0 0 8px rgba(102,192,244,0.4);
+}
+.steam-btn-green {
+    background: linear-gradient(to bottom, #75b022 0%, #558a0f 100%);
+}
+.steam-btn-green:hover {
+    background: linear-gradient(to bottom, #8bc924 0%, #6ba012 100%);
+    box-shadow: 0 0 8px rgba(117,176,34,0.4);
+}
+.btn-icon {
+    font-size: 14px;
+}
+@media (max-width: 1024px) {
+    .game-detail-main {
+        grid-template-columns: 1fr;
+    }
+    .game-hero-title {
+        font-size: 36px;
+    }
+    .header-content {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 15px 20px;
+    }
+    .main-nav {
+        order: 3;
+        width: 100%;
+        margin-top: 10px;
+    }
+    .nav-link {
+        height: 50px;
+        flex: 1;
+        justify-content: center;
+    }
+}
+</style>
